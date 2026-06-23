@@ -486,6 +486,9 @@ function showPage(pageId) {
     document.getElementById(pageId).classList.remove('hidden');
     currentView = pageId;
 
+    // Notify the Dogstudio motion layer so it can reset smooth-scroll + refresh ScrollTrigger
+    window.dispatchEvent(new CustomEvent('ds:pagechange', { detail: { pageId } }));
+
     // Load data if showing dashboard
     if (pageId === 'dashboard') {
         loadDashboardData();
@@ -1088,7 +1091,36 @@ function getDashboardOverviewHTML() {
     const stats = userStatistics;
     const greeting = getGreeting();
     const firstName = currentUser?.fullName?.split(' ')[0] || 'User';
-    
+
+    // ---- Recent chain activity (real documents) ----
+    const docs = (userDocuments || []);
+    const explorer = (window.DOCV_CONTRACT?.CHAIN_CONFIG?.blockExplorerUrls?.[0]) || 'https://sepolia.etherscan.io';
+    const truncHash = (h) => h ? `${h.slice(0, 6)}…${h.slice(-4)}` : '—';
+    const recent = [...docs].sort((a, b) => new Date(b.uploadDate || 0) - new Date(a.uploadDate || 0)).slice(0, 5);
+    const recentRows = recent.length ? recent.map(d => `
+        <div class="flex items-center justify-between gap-3 py-3 border-b border-slate-100 last:border-0">
+            <div class="min-w-0">
+                <p class="font-semibold text-slate-800 truncate">${d.name || d.docType || 'Untitled'}</p>
+                <p class="text-xs text-slate-400">${d.docType || 'Document'} · ${formatDate(d.uploadDate)}</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(d.status)}">${d.status || 'Unknown'}</span>
+                ${d.transactionHash
+                    ? `<a href="${explorer}/tx/${d.transactionHash}" target="_blank" rel="noopener" class="font-mono text-xs text-brand-600 hover:text-brand-700 inline-flex items-center gap-1" title="View on explorer">${truncHash(d.transactionHash)}<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg></a>`
+                    : `<span class="text-xs text-slate-300">no tx</span>`}
+            </div>
+        </div>`).join('') : `<div class="py-10 text-center text-slate-400 text-sm">No chain activity yet — verify your first document.</div>`;
+
+    // ---- Storage & node status (real metrics) ----
+    const pinned = docs.filter(d => d.documentCID).length;
+    const totalDocs = docs.length;
+    const pinnedPct = totalDocs ? Math.round((pinned / totalDocs) * 100) : 0;
+    const usedBytes = docs.reduce((s, d) => s + (d.size || 0), 0);
+    const usedLabel = (typeof formatFileSize === 'function' && usedBytes) ? formatFileSize(usedBytes) : '0 B';
+    const ringCirc = 2 * Math.PI * 52;
+    const ringOffset = ringCirc * (1 - pinnedPct / 100);
+    const ipfsUp = pinned > 0;
+
     return `
         <div class="space-y-8">
             <!-- Welcome Header -->
@@ -1240,8 +1272,99 @@ function getDashboardOverviewHTML() {
                     </button>
                 </div>
             </div>
+
+            <!-- Instant Verify Dropzone -->
+            <div id="dash-dropzone" class="ds-dropzone" ondragover="dashDragOver(event)" ondragleave="dashDragLeave(event)" ondrop="dashDrop(event)" onclick="showDashboardSection('verify')">
+                <div class="ds-dropzone__icon">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                </div>
+                <div>
+                    <p class="ds-dropzone__title">Drag &amp; drop a file to instantly verify</p>
+                    <p class="ds-dropzone__hint">or click to open the verifier — PDF, PNG, JPG</p>
+                </div>
+            </div>
+
+            <!-- Recent Activity + Storage / Node Status -->
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-bold text-slate-800">Recent Chain Activity</h3>
+                        <button onclick="showDashboardSection('inventory')" class="text-sm text-brand-600 hover:text-brand-700 font-medium">View all →</button>
+                    </div>
+                    <div>${recentRows}</div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Storage &amp; Node Status</h3>
+                    <div class="flex items-center gap-5">
+                        <div class="relative h-28 w-28 shrink-0">
+                            <svg class="h-28 w-28 -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10"></circle>
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="url(#ringgrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}"></circle>
+                                <defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-2xl font-bold text-slate-800">${pinnedPct}%</span>
+                                <span class="text-[10px] text-slate-400 uppercase tracking-wide">pinned</span>
+                            </div>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <p class="text-slate-500">Decentralized storage</p>
+                            <p class="text-slate-800 font-semibold">${usedLabel} <span class="text-slate-400 font-normal">· ${pinned}/${totalDocs} on IPFS</span></p>
+                            <div class="flex items-center gap-2 pt-1">
+                                <span class="relative flex h-2.5 w-2.5"><span class="${ipfsUp ? 'animate-ping' : ''} absolute inline-flex h-full w-full rounded-full ${ipfsUp ? 'bg-emerald-400' : 'bg-amber-400'} opacity-70"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 ${ipfsUp ? 'bg-emerald-500' : 'bg-amber-500'}"></span></span>
+                                <span class="text-slate-600 font-medium">IPFS / Pinata — ${ipfsUp ? 'Connected' : 'Awaiting first pin'}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-brand-500"></span>
+                                <span class="text-slate-600 font-medium" id="dash-network">Sepolia Testnet</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     `;
+}
+
+/**
+ * Dashboard instant-verify dropzone handlers.
+ * Forwards a dropped file straight into the Verify section's file input.
+ */
+function dashDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('dragover');
+}
+function dashDragLeave(e) {
+    e.currentTarget.classList.remove('dragover');
+}
+function dashDrop(e) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('dragover');
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) dashboardQuickVerify(file);
+}
+function dashboardQuickVerify(file) {
+    showDashboardSection('verify');
+    // The verify section re-renders #document-file synchronously; set it next tick.
+    setTimeout(() => {
+        const input = document.getElementById('document-file');
+        if (!input) {
+            showToast('Open the Verify section to upload your file', 'error');
+            return;
+        }
+        try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            showToast('File loaded — add the details and verify', 'success');
+            input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (err) {
+            console.error('Quick verify failed:', err);
+            showToast('Could not auto-load the file, please pick it in the Verify form', 'error');
+        }
+    }, 60);
 }
 
 /**

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@600;700;800&family=Orbitron:wght@500;700;800;900&family=Syncopate:wght@400;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
 
@@ -25,7 +25,9 @@
           extend: {
             fontFamily: {
               sans: ["Inter", "sans-serif"],
-              display: ["Space Grotesk", "sans-serif"],
+              display: ["Orbitron", "Space Grotesk", "sans-serif"],
+              num: ["Rajdhani", "sans-serif"],
+              mono: ["Share Tech Mono", "monospace"],
             },
             colors: {
               brand: {
@@ -62,6 +64,13 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css" />
+    <!-- Dogstudio-style motion + design layer (immersive landing) -->
+    <link rel="stylesheet" href="dogstudio.css" />
+
+    <!-- Smooth scroll + animation engine (Dogstudio-style motion) -->
+    <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <!-- External Libraries -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -75,6 +84,20 @@
   <body
     class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden selection:bg-brand-500 selection:text-white"
   >
+    <!-- ==================== DOGSTUDIO MOTION SHELL ==================== -->
+    <!-- Brand preloader (counts 0→100, then curtain reveal) -->
+    <div class="ds-preloader" aria-hidden="true">
+      <div class="ds-preloader__count">0</div>
+      <div class="ds-preloader__bar"><span></span></div>
+      <div class="ds-preloader__label">DocVerify — Proof, on-chain</div>
+    </div>
+    <!-- Curtain panels for the reveal transition -->
+    <div class="ds-curtain" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <!-- Film-grain noise overlay -->
+    <div class="ds-noise" aria-hidden="true"></div>
+
     <!-- Toast Notification Container -->
     <div
       id="toast-container"
@@ -96,224 +119,299 @@
       </div>
     </div>
 
-    <!-- ==================== GUEST LANDING PAGE ==================== -->
-    <div id="guestPage" class="min-h-screen flex flex-col bg-brand-950">
-      <!-- Background -->
-      <div class="fixed inset-0 -z-10">
-        <div
-          class="absolute inset-0 bg-hero-pattern opacity-10 bg-cover bg-center mix-blend-overlay"
-        ></div>
-        <div
-          class="absolute inset-0 bg-gradient-to-tr from-brand-950 via-brand-900 to-slate-900 opacity-90"
-        ></div>
-        <!-- Decorative blobs -->
-        <div
-          class="absolute top-0 left-0 w-96 h-96 bg-brand-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"
-        ></div>
-        <div
-          class="absolute top-0 right-0 w-96 h-96 bg-accent-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"
-        ></div>
-      </div>
-
-      <!-- Navigation -->
-      <nav class="glass-dark sticky top-0 z-40 w-full border-b border-white/5">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex justify-between items-center h-20">
-            <div class="flex items-center gap-3">
-              <div
-                class="bg-gradient-to-br from-brand-400 to-accent-400 p-2 rounded-lg shadow-lg shadow-brand-500/20"
-              >
-                <svg
-                  class="w-6 h-6 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
-              <span
-                class="text-2xl font-display font-bold text-white tracking-tight"
-              >
-                Document Portal<span class="text-brand-400">.</span>
-              </span>
-            </div>
-            <div class="flex items-center gap-4">
-              <button
-                onclick="showIssuerPortal()"
-                class="hidden sm:inline-flex items-center gap-1.5 text-slate-300 hover:text-white font-medium transition-colors"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                Issuer Portal
-              </button>
-              <button
-                onclick="showAuth('signin')"
-                class="text-slate-300 hover:text-white font-medium transition-colors"
-              >
-                Sign In
-              </button>
-              <button
-                onclick="showAuth('signup')"
-                class="bg-white text-brand-900 px-5 py-2.5 rounded-full font-semibold hover:bg-brand-50 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-              >
-                Get Started
-              </button>
-            </div>
-          </div>
+    <!-- ==================== GUEST LANDING PAGE (Dogstudio-style) ==================== -->
+    <div id="guestPage" class="ds-scope min-h-screen">
+      <!-- ---------- NAV ---------- -->
+      <nav class="ds-nav">
+        <a class="ds-nav__brand" href="#top" data-cursor="Top">Doc<b>Verify.</b></a>
+        <div class="ds-nav__links">
+          <a class="ds-nav__link" href="#how">How it works</a>
+          <a class="ds-nav__link" href="#security">Security</a>
+          <button class="ds-nav__link" onclick="showIssuerPortal()">Issuer</button>
+          <button
+            class="ds-nav__link ds-nav__cta ds-magnetic"
+            style="padding: 0.7rem 1.5rem"
+            onclick="showAuth('signup')"
+            data-cursor="Go"
+          >
+            <span>Get started</span>
+          </button>
         </div>
       </nav>
 
-      <!-- Hero Section -->
-      <main
-        class="flex-grow flex items-center justify-center p-6 relative overflow-hidden"
-      >
-        <div class="max-w-6xl w-full grid lg:grid-cols-2 gap-16 items-center">
-          <div class="space-y-8 animate-fade-in">
+      <!-- ---------- HERO ---------- -->
+      <header class="ds-hero" id="top">
+        <div class="ds-hero__canvas" aria-hidden="true"></div>
+        <div class="ds-hero__veil" aria-hidden="true"></div>
+
+        <div class="ds-hero__inner">
+          <span class="ds-eyebrow ds-fade">Blockchain document verification</span>
+          <h1 class="ds-display ds-hero__title">
+            <span class="ds-line"><span>Prove</span></span>
+            <span class="ds-line"><span class="ds-outline">what&rsquo;s</span></span>
+            <span class="ds-line"><span class="ds-accent">real.</span></span>
+          </h1>
+
+          <div class="ds-hero__meta">
+            <p class="ds-hero__lead ds-fade">
+              Publish originals on-chain, verify any file against an immutable
+              record, and control exactly who can open it &mdash; powered by
+              Ethereum, IPFS &amp; AI forgery detection.
+            </p>
             <div
-              class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/10 backdrop-blur-md text-white text-sm font-medium"
+              class="ds-fade"
+              style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center"
             >
-              <span class="relative flex h-2 w-2">
-                <span
-                  class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-400 opacity-75"
-                ></span>
-                <span
-                  class="relative inline-flex rounded-full h-2 w-2 bg-accent-500"
-                ></span>
-              </span>
-              <span>Secure Document Management</span>
-            </div>
-
-            <h1
-              class="text-5xl lg:text-7xl font-display font-bold text-white leading-tight"
-            >
-              Your personal <br />
-                <span
-                  class="text-white"
-                  >document vault</span
-                >
-              </h1>
-
-            <p class="text-xl text-slate-300 max-w-lg leading-relaxed">
-              Securely manage, verify, and access your important documents with
-              blockchain-backed authentication and IPFS storage.
-            </p>
-
-            <p class="text-sm uppercase tracking-widest text-brand-300 font-semibold pt-2">
-              Choose your portal
-            </p>
-            <div class="flex flex-col sm:flex-row gap-4">
               <button
+                class="ds-magnetic"
                 onclick="showAuth('signup')"
-                class="flex-1 text-left bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white px-6 py-5 rounded-xl font-semibold shadow-xl shadow-brand-500/20 transition-all transform hover:-translate-y-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300"
+                data-cursor="Verify"
               >
-                <span class="flex items-center gap-2 text-lg">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                  User Portal
-                </span>
-                <span class="block text-sm font-normal text-brand-100 mt-1">
-                  Verify &amp; manage your own documents
-                </span>
+                <span>Verify a document</span>
               </button>
               <button
+                class="ds-magnetic ds-magnetic--ghost"
                 onclick="showIssuerPortal()"
-                class="flex-1 text-left bg-gradient-to-r from-accent-500 to-accent-600 hover:from-accent-600 hover:to-emerald-700 text-white px-6 py-5 rounded-xl font-semibold shadow-xl shadow-accent-500/20 transition-all transform hover:-translate-y-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+                data-cursor="Publish"
               >
-                <span class="flex items-center gap-2 text-lg">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                  Issuer Portal
-                </span>
-                <span class="block text-sm font-normal text-emerald-50 mt-1">
-                  Publish originals on-chain via MetaMask
-                </span>
+                <span>Issuer portal</span>
               </button>
             </div>
-
-
           </div>
 
           <div
-            class="relative lg:block hidden animate-fade-in"
-            style="animation-delay: 0.2s"
+            class="ds-fade"
+            style="margin-top: 3.5rem; display: flex; justify-content: center"
           >
-            <div
-              class="relative z-10 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl"
-            >
-              <div class="bg-white rounded-xl overflow-hidden shadow-inner">
-                <div
-                  class="bg-slate-50 p-4 border-b flex justify-between items-center"
-                >
-                  <div class="flex gap-2">
-                    <div class="w-3 h-3 rounded-full bg-red-400"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400"></div>
-                  </div>
-                  <div class="text-xs text-slate-400 font-mono">
-                    my-documents.portal
-                  </div>
-                </div>
-                <div class="p-8 space-y-6">
-                  <div class="flex items-center justify-between">
-                    <div
-                      class="h-16 w-16 bg-brand-100 rounded-full flex items-center justify-center text-3xl"
-                    >
-                      📄
-                    </div>
-                    <div class="text-right">
-                      <div
-                        class="text-xs text-slate-400 uppercase tracking-widest"
-                      >
-                        Status
-                      </div>
-                      <div
-                        class="text-green-600 font-bold flex items-center gap-1 justify-end"
-                      >
-                        <svg
-                          class="w-4 h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="3"
-                            d="M5 13l4 4L19 7"
-                          ></path>
-                        </svg>
-                        Verified
-                      </div>
-                    </div>
-                  </div>
-                  <div class="space-y-3">
-                    <div class="h-4 bg-slate-100 rounded w-3/4"></div>
-                    <div class="h-4 bg-slate-100 rounded w-1/2"></div>
-                    <div class="h-4 bg-slate-100 rounded w-5/6"></div>
-                  </div>
-                  <div class="pt-4 border-t border-dashed border-slate-200">
-                    <div class="flex justify-between items-end">
-                      <div class="text-xs text-slate-400 font-mono">
-                        IPFS: Qm7f...3a29
-                      </div>
-                      <div class="h-12 w-12 bg-slate-800 rounded"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <span class="ds-scroll-cue">Scroll <i></i></span>
           </div>
         </div>
-      </main>
+      </header>
+
+      <!-- ---------- MARQUEE ---------- -->
+      <div class="ds-marquee" data-speed="55" data-dir="left">
+        <div class="ds-marquee__track">
+          <span>Tamper-proof <i>&bull;</i></span>
+          <span><em>On-chain</em> <i>&bull;</i></span>
+          <span>IPFS storage <i>&bull;</i></span>
+          <span><em>Wallet-gated</em> <i>&bull;</i></span>
+          <span>AI forensics <i>&bull;</i></span>
+          <span><em>Immutable</em> <i>&bull;</i></span>
+        </div>
+      </div>
+
+      <!-- ---------- MANIFESTO ---------- -->
+      <section class="ds-section ds-container">
+        <p class="ds-display ds-manifesto" style="font-family: 'Syne', sans-serif; text-transform: none;">
+          <span class="ds-word">Every</span> <span class="ds-word">document</span>
+          <span class="ds-word">carries</span> <span class="ds-word">a</span>
+          <span class="ds-word ds-em">fingerprint</span>
+          <span class="ds-word">nobody</span> <span class="ds-word">can</span>
+          <span class="ds-word">forge,</span> <span class="ds-word">and</span>
+          <span class="ds-word">a</span> <span class="ds-word ds-em">record</span>
+          <span class="ds-word">nobody</span> <span class="ds-word">can</span>
+          <span class="ds-word">erase.</span>
+        </p>
+      </section>
+
+      <!-- ---------- SECURITY / 5-LAYER FEATURES ---------- -->
+      <section class="ds-section ds-container" id="security">
+        <div class="ds-reveal" style="margin-bottom: 3rem">
+          <span class="ds-eyebrow">The 5-layer model</span>
+          <h2 class="ds-display" style="font-size: clamp(2rem, 6vw, 4.5rem)">
+            Five independent<br />trust anchors.
+          </h2>
+        </div>
+
+        <div class="ds-features">
+          <article class="ds-feature ds-reveal">
+            <div class="ds-feature__num">L1</div>
+            <h3 class="ds-feature__title">Cryptographic hash</h3>
+            <p class="ds-feature__desc">
+              A keccak256 fingerprint of the raw bytes is stored and compared on
+              every check &mdash; one changed pixel and the match fails.
+            </p>
+            <span class="ds-feature__tag">keccak256</span>
+          </article>
+
+          <article class="ds-feature ds-reveal">
+            <div class="ds-feature__num">L2</div>
+            <h3 class="ds-feature__title">Invisible watermark</h3>
+            <p class="ds-feature__desc">
+              DWT-DCT steganography embeds an imperceptible signature that
+              survives screenshots and re-compression.
+            </p>
+            <span class="ds-feature__tag">Steganography</span>
+          </article>
+
+          <article class="ds-feature ds-reveal">
+            <div class="ds-feature__num">L3</div>
+            <h3 class="ds-feature__title">Perceptual hash</h3>
+            <p class="ds-feature__desc">
+              A visual fingerprint catches look-alikes and edited copies even
+              when the exact bytes differ.
+            </p>
+            <span class="ds-feature__tag">pHash</span>
+          </article>
+
+          <article class="ds-feature ds-reveal">
+            <div class="ds-feature__num">L4</div>
+            <h3 class="ds-feature__title">AI forensics</h3>
+            <p class="ds-feature__desc">
+              Google Gemini analyses the document for forgery and screenshot
+              tells, and extracts its key fields automatically.
+            </p>
+            <span class="ds-feature__tag">Gemini Vision</span>
+          </article>
+
+          <article class="ds-feature ds-reveal">
+            <div class="ds-feature__num">L5</div>
+            <h3 class="ds-feature__title">Blockchain record</h3>
+            <p class="ds-feature__desc">
+              The proof is written to Ethereum Sepolia &mdash; immutable, public,
+              and re-verifiable by anyone, forever.
+            </p>
+            <span class="ds-feature__tag">Ethereum</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- ---------- HOW IT WORKS ---------- -->
+      <section class="ds-section ds-container" id="how">
+        <div class="ds-reveal" style="margin-bottom: 3rem">
+          <span class="ds-eyebrow">How it works</span>
+          <h2 class="ds-display" style="font-size: clamp(2rem, 6vw, 4.5rem)">
+            Three steps<br />to certainty.
+          </h2>
+        </div>
+
+        <div class="ds-steps">
+          <div class="ds-step ds-reveal" data-cursor="01">
+            <span class="ds-step__k">01</span>
+            <h4>Upload &amp; analyse</h4>
+            <p>
+              Drop in a document. AI extracts its fields and we compute its
+              cryptographic fingerprint in the browser.
+            </p>
+          </div>
+          <div class="ds-step ds-reveal" data-cursor="02">
+            <span class="ds-step__k">02</span>
+            <h4>Anchor on-chain</h4>
+            <p>
+              The file is pinned to IPFS and its hash is written to the
+              DocVerify registry on Ethereum &mdash; tamper-evident forever.
+            </p>
+          </div>
+          <div class="ds-step ds-reveal" data-cursor="03">
+            <span class="ds-step__k">03</span>
+            <h4>Verify &amp; unlock</h4>
+            <p>
+              Anyone can re-verify with a QR scan; only the issuer and receiver
+              wallets can unlock the original via MetaMask.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- STATS ---------- -->
+      <section class="ds-section ds-container">
+        <div class="ds-stats">
+          <div class="ds-reveal">
+            <div class="ds-stat__num"><span data-count="5">0</span></div>
+            <div class="ds-stat__label">Security layers</div>
+          </div>
+          <div class="ds-reveal">
+            <div class="ds-stat__num"><span data-count="256">0</span></div>
+            <div class="ds-stat__label">Bit hash strength</div>
+          </div>
+          <div class="ds-reveal">
+            <div class="ds-stat__num"><span data-count="100">0</span><span>%</span></div>
+            <div class="ds-stat__label">On-chain &amp; immutable</div>
+          </div>
+          <div class="ds-reveal">
+            <div class="ds-stat__num"><span data-count="0">0</span></div>
+            <div class="ds-stat__label">Forgeries that survive</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- PORTALS ---------- -->
+      <section class="ds-section ds-container">
+        <div class="ds-reveal" style="margin-bottom: 3rem">
+          <span class="ds-eyebrow">Choose your portal</span>
+          <h2 class="ds-display" style="font-size: clamp(2rem, 6vw, 4.5rem)">
+            Two ways in.
+          </h2>
+        </div>
+
+        <div class="ds-portals">
+          <button
+            class="ds-portal ds-portal--user ds-reveal"
+            onclick="showAuth('signup')"
+            data-cursor="Enter"
+          >
+            <div>
+              <span class="ds-eyebrow" style="margin-bottom: 1rem">User portal</span>
+              <h3 class="ds-portal__k ds-display">Verify &amp;<br />manage</h3>
+              <p class="ds-portal__desc">
+                Email sign-in. Upload, verify and track your own documents, scan
+                QR codes, and unlock full details with MetaMask.
+              </p>
+            </div>
+            <span class="ds-portal__cta">
+              Enter portal
+              <span class="ds-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </span>
+          </button>
+
+          <button
+            class="ds-portal ds-portal--issuer ds-reveal"
+            onclick="showIssuerPortal()"
+            data-cursor="Enter"
+          >
+            <div>
+              <span class="ds-eyebrow" style="margin-bottom: 1rem">Issuer portal</span>
+              <h3 class="ds-portal__k ds-display">Publish<br />on-chain</h3>
+              <p class="ds-portal__desc">
+                Pure MetaMask login. Issue originals bound to a receiver wallet,
+                encrypt them in-browser, and pin them to IPFS.
+              </p>
+            </div>
+            <span class="ds-portal__cta">
+              Connect wallet
+              <span class="ds-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- FOOTER CTA ---------- -->
+      <footer class="ds-footer">
+        <div class="ds-container">
+          <span class="ds-eyebrow ds-reveal" style="justify-content: center">Ready when you are</span>
+          <h2 class="ds-footer__big ds-reveal">Verify.</h2>
+          <div class="ds-reveal" style="margin-top: 1rem">
+            <button class="ds-magnetic" onclick="showAuth('signup')" data-cursor="Go">
+              <span>Get started free</span>
+            </button>
+          </div>
+          <div class="ds-footer__row">
+            <span>&copy; DocVerify &mdash; Proof, on-chain.</span>
+            <span>Ethereum Sepolia &bull; IPFS &bull; Gemini AI</span>
+            <button class="ds-nav__link" onclick="showAuth('signin')">Sign in</button>
+          </div>
+        </div>
+      </footer>
     </div>
 
     <!-- ==================== AUTH PAGES (LOGIN/SIGNUP) ==================== -->
     <div
       id="authPage"
-      class="hidden min-h-screen flex items-center justify-center p-4 bg-brand-50 relative overflow-hidden"
+      class="ds-auth hidden min-h-screen flex items-center justify-center p-4 bg-brand-50 relative overflow-hidden"
     >
       <div
         class="absolute inset-0 bg-grid-slate-200/50 [mask-image:linear-gradient(0deg,white,rgba(255,255,255,0.6))]"
@@ -652,7 +750,85 @@
     </div>
 
     <!-- ==================== DASHBOARD ==================== -->
-    <div id="dashboard" class="hidden min-h-screen bg-slate-50 flex">
+    <div id="dashboard" class="ds-dark hidden min-h-screen bg-slate-50 flex">
+      <!-- ==================== DOGSTUDIO FULLSCREEN MENU ==================== -->
+      <div id="dsMenu" class="ds-menu" aria-hidden="true">
+        <div class="ds-menu__bg"></div>
+        <div class="ds-menu__inner">
+          <div class="ds-menu__head">
+            <span class="ds-menu__eyebrow">Main menu</span>
+            <button class="ds-menu__close" onclick="dsCloseMenu()" data-cursor="Close" aria-label="Close menu">
+              <span></span><span></span>
+            </button>
+          </div>
+
+          <nav class="ds-menu__list">
+            <a class="ds-menu__item" onclick="dsMenuGo('home')" data-cursor="Go">
+              <span class="ds-menu__idx">01</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Dashboard</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('inventory')" data-cursor="Go">
+              <span class="ds-menu__idx">02</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Inventory</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('analytics')" data-cursor="Go">
+              <span class="ds-menu__idx">03</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Analytics</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('verify')" data-cursor="Go">
+              <span class="ds-menu__idx">04</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Verify</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('authenticity')" data-cursor="Go">
+              <span class="ds-menu__idx">05</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Authenticity</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('received')" data-cursor="Go">
+              <span class="ds-menu__idx">06</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Received</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('qrVerification')" data-cursor="Go">
+              <span class="ds-menu__idx">07</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">QR&nbsp;Scanner</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a class="ds-menu__item" onclick="dsMenuGo('share')" data-cursor="Go">
+              <span class="ds-menu__idx">08</span>
+              <span class="ds-menu__line"><span class="ds-menu__label">Share</span></span>
+              <span class="ds-menu__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+          </nav>
+
+          <div class="ds-menu__foot">
+            <div class="ds-menu__account">
+              <span class="ds-menu__eyebrow">Account</span>
+              <button onclick="dsMenuGo('profile')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span>My Profile</span>
+              </button>
+              <button onclick="dsMenuGo('settings')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Settings</span>
+              </button>
+              <button class="ds-menu__signout" onclick="dsCloseMenu(); handleLogout()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <span>Sign Out</span>
+              </button>
+            </div>
+            <div class="ds-menu__meta">
+              <span>DocVerify &mdash; Proof, on-chain</span>
+              <span>Ethereum Sepolia &bull; IPFS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Sidebar -->
       <aside
         id="sidebar"
@@ -934,22 +1110,13 @@
           <!-- Mobile Menu Button & Branding -->
           <div class="flex items-center gap-4">
             <button
-              onclick="toggleSidebar()"
-              class="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors"
+              onclick="dsOpenMenu()"
+              class="ds-menu-trigger"
+              data-cursor="Open"
+              aria-label="Open menu"
             >
-              <svg
-                class="w-6 h-6 text-slate-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M4 6h16M4 12h16M4 18h16"
-                ></path>
-              </svg>
+              <span class="ds-menu-trigger__bars"><i></i><i></i></span>
+              <span class="ds-menu-trigger__label">Menu</span>
             </button>
 
             <!-- Mobile User Branding -->
@@ -989,6 +1156,20 @@
 
           <!-- User Info & Wallet Status -->
           <div class="flex items-center gap-4">
+            <!-- Network / Gas Tracker -->
+            <div
+              id="network-status"
+              class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-full"
+              title="Live network status"
+            >
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-70"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+              </span>
+              <span class="text-xs font-medium text-slate-600">Sepolia</span>
+              <span class="text-xs font-mono text-slate-400" id="network-gas"></span>
+            </div>
+
             <!-- Wallet Status Indicator -->
             <div
               id="wallet-status"
@@ -1035,7 +1216,7 @@
     <!-- ==================== ISSUER PORTAL — METAMASK LOGIN ==================== -->
     <div
       id="issuerAuthPage"
-      class="hidden min-h-screen flex items-center justify-center p-4 luxe-bg luxe-grid relative overflow-hidden"
+      class="ds-issuer hidden min-h-screen flex items-center justify-center p-4 luxe-bg luxe-grid relative overflow-hidden"
     >
       <div class="w-full max-w-md relative z-10 animate-fade-in">
         <!-- Brand mark above the card -->
@@ -1101,7 +1282,7 @@
     </div>
 
     <!-- ==================== ISSUER DASHBOARD ==================== -->
-    <div id="issuerDashboard" class="hidden min-h-screen luxe-bg luxe-grid flex flex-col">
+    <div id="issuerDashboard" class="ds-issuer hidden min-h-screen luxe-bg luxe-grid flex flex-col">
       <!-- Header -->
       <header class="bg-white/[0.03] backdrop-blur-xl border-b border-white/10 min-h-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 md:px-10 py-3 shrink-0">
         <div class="flex items-center gap-3">
@@ -1173,5 +1354,7 @@
 
     <!-- Include JavaScript -->
     <script src="script.js"></script>
+    <!-- Dogstudio-style motion controller (preloader, cursor, smooth scroll, reveals) -->
+    <script src="dogstudio.js"></script>
   </body>
 </html>

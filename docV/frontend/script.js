@@ -1,7 +1,9 @@
 // ==================== DOCUMENT PORTAL - VANILLA JAVASCRIPT ==================== //
 
 // --- CONFIGURATION ---
-const API_BASE_URL = 'http://localhost:5000/api';
+// Same-origin API path — works locally (localhost:5000) AND when deployed
+// (e.g. https://your-app.onrender.com), since the server serves this frontend.
+const API_BASE_URL = `${window.location.origin}/api`;
 
 // --- CONSTANTS ---
 const COUNTRY_CODES = [
